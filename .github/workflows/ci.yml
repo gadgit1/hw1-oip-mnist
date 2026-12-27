@@ -37,6 +37,8 @@ jobs:
         with:
           context: .
           load: true
+          build-args: |
+            APP_VERSION=${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
           tags: oip:test
 
       - name: Smoke test, fuzz and size check
@@ -86,6 +88,8 @@ jobs:
           context: .
           push: true
           sbom: true
+          build-args: |
+            APP_VERSION=${{ github.ref_type == 'tag' && github.ref_name || 'dev' }}
           platforms: linux/amd64
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
