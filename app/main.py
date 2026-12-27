@@ -17,9 +17,8 @@ SERVER_VERSION = "1.0.0"
 MODEL_NAME = os.getenv("MODEL_NAME", "mnist")
 MODEL_VERSION = os.getenv("MODEL_VERSION", "v1")
 MODEL_PATH = os.getenv("MODEL_PATH", "models/model.onnx")
-MAX_BATCH = int(os.getenv("MAX_BATCH", "64"))
-MAX_BODY = int(os.getenv("MAX_BODY_BYTES", str(4 * 1024 * 1024)))
-
+MAX_BATCH = int(os.getenv("MAX_BATCH", "256"))
+MAX_BODY = int(os.getenv("MAX_BODY_BYTES", str(16 * 1024 * 1024)))
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
