@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: inference-data
+spec:
+  # RWO: обе реплики читают том, пока они на одном узле
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 100Mi

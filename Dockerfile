@@ -14,6 +14,8 @@ COPY --from=deps /install /usr/local
 # onnxmodelzoo/mnist-12, коммит зафиксирован для воспроизводимости
 ADD --chmod=755 https://huggingface.co/onnxmodelzoo/mnist-12/resolve/1cd752f4a3d818fa215aa621c78b8a10a4a1a3a5/mnist-12.onnx /srv/models/model.onnx
 COPY app ./app
+ARG APP_VERSION=dev
+ENV APP_VERSION=$APP_VERSION
 RUN useradd --uid 10001 --no-create-home app
 USER 10001
 EXPOSE 8080

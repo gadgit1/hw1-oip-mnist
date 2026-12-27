@@ -1,0 +1,24 @@
+transport: http
+port: 8080
+request: examples/infer-request.json
+extras:
+  update:
+    enabled: true
+    image_v1: ghcr.io/gadgit1/hw1-oip-mnist:1.1.0
+    image_v2: ghcr.io/gadgit1/hw1-oip-mnist:1.2.0
+    metadata_path: /v2
+    version_field: version
+  hpa:
+    enabled: true
+    min_replicas: 2
+    max_replicas: 3
+    load_manifest: loadtest/k8s-load.yaml
+  features:
+    enabled: true
+    request: examples/infer-request-features.json
+    key: features:user-1
+    set_command: >-
+      kubectl exec deploy/features -- sh -c 'redis-cli --user "$DB_USER" --pass "$DB_PASSWORD"
+      set features:user-1 0,0,0,0,0,0,0,100,0,0'
+    expected_argmax_before: 3
+    expected_argmax_after: 7

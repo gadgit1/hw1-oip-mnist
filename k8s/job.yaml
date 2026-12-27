@@ -1,0 +1,51 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: model-download
+spec:
+  backoffLimit: 6
+  template:
+    metadata:
+      labels:
+        app: model-download
+    spec:
+      restartPolicy: OnFailure
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+      containers:
+        - name: download
+          image: ghcr.io/gadgit1/hw1-oip-mnist:1.1.0
+          command: [python, -c]
+          args:
+            - |
+              import os, urllib.request
+              import onnx
+
+              path, url = os.environ["MODEL_PATH"], os.environ["MODEL_URL"]
+              if os.path.exists(path):
+                  print("model already present:", path)
+              else:
+                  tmp = path + ".part"
+                  with urllib.request.urlopen(url, timeout=60) as r, open(tmp, "wb") as f:
+                      f.write(r.read())
+                  onnx.checker.check_model(onnx.load(tmp))
+                  os.chmod(tmp, 0o644)
+                  os.replace(tmp, path)  # реплики не увидят недокачанный файл
+                  print("model downloaded:", path)
+          env:
+            - name: MODEL_PATH
+              valueFrom:
+                configMapKeyRef: {name: inference-config, key: MODEL_PATH}
+            - name: MODEL_URL
+              value: https://huggingface.co/onnxmodelzoo/mnist-12/resolve/1cd752f4a3d818fa215aa621c78b8a10a4a1a3a5/mnist-12.onnx
+          resources:
+            requests: {cpu: 100m, memory: 128Mi}
+            limits: {cpu: 500m, memory: 256Mi}
+          volumeMounts:
+            - {name: models, mountPath: /models}
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: inference-data

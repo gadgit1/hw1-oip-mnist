@@ -9,11 +9,12 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException
 
+from app.features import get_bias
 from app.model import Model
 from app.protocol import ApiError, parse_json, parse_request
 
 SERVER_NAME = "oip-mnist-server"
-SERVER_VERSION = "1.0.0"
+SERVER_VERSION = os.getenv("APP_VERSION", "dev").removeprefix("v")
 MODEL_NAME = os.getenv("MODEL_NAME", "mnist")
 MODEL_VERSION = os.getenv("MODEL_VERSION", "v1")
 MODEL_PATH = os.getenv("MODEL_PATH", "models/model.onnx")
@@ -105,10 +106,17 @@ async def read_body(request: Request) -> bytes:
 
 
 def run_inference(model: Model, body: bytes) -> dict:
+    payload = parse_json(body)
     request_id, batch = parse_request(
-        parse_json(body), model.input_name, model.output_name, model.sample_shape, MAX_BATCH)
+        payload, model.input_name, model.output_name, model.sample_shape, MAX_BATCH)
+    parameters = payload.get("parameters") or {}
+    bias = None
+    if "entity_id" in parameters:
+        bias = get_bias(parameters["entity_id"], model.classes)
     with np.errstate(all="ignore"):
         result = model.predict(batch)
+    if bias is not None:
+        result = result + np.array(bias, dtype=np.float32)
     if not np.isfinite(result).all():
         raise ApiError("input values are too large: model output overflowed")
     return {

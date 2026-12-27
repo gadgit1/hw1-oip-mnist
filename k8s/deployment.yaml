@@ -1,0 +1,88 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inference
+spec:
+  replicas: 2
+  strategy:
+    type: RollingUpdate
+    rollingUpdate: {maxSurge: 1, maxUnavailable: 0}
+  selector:
+    matchLabels:
+      app: inference
+  template:
+    metadata:
+      labels:
+        app: inference
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+      initContainers:
+        - name: wait-for-model
+          image: ghcr.io/gadgit1/hw1-oip-mnist:1.1.0
+          command: [python, -c]
+          args:
+            - |
+              import os, time
+
+              while not os.path.exists(os.environ["MODEL_PATH"]):
+                  print("waiting for model", flush=True)
+                  time.sleep(2)
+          env:
+            - name: MODEL_PATH
+              valueFrom:
+                configMapKeyRef: {name: inference-config, key: MODEL_PATH}
+          resources:
+            requests: {cpu: 50m, memory: 64Mi}
+            limits: {cpu: 200m, memory: 128Mi}
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+      containers:
+        - name: inference
+          image: ghcr.io/gadgit1/hw1-oip-mnist:1.1.0
+          ports:
+            - {name: http, containerPort: 8080}
+          env:
+            - name: MODEL_NAME
+              valueFrom:
+                configMapKeyRef: {name: inference-config, key: MODEL_NAME}
+            - name: MODEL_PATH
+              valueFrom:
+                configMapKeyRef: {name: inference-config, key: MODEL_PATH}
+            - name: FEATURES_HOST
+              valueFrom:
+                configMapKeyRef: {name: inference-config, key: FEATURES_HOST, optional: true}
+            - name: DB_USER
+              valueFrom:
+                secretKeyRef: {name: inference-db, key: DB_USER, optional: true}
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: inference-db, key: DB_PASSWORD, optional: true}
+            # один процесс на реплику: масштабирование делает Kubernetes
+            - name: WEB_CONCURRENCY
+              value: "1"
+          resources:
+            requests: {cpu: 250m, memory: 256Mi}
+            limits: {cpu: "1", memory: 768Mi}
+          # сервер открывает порт только после загрузки модели
+          startupProbe:
+            httpGet: {path: /v2/health/ready, port: http}
+            periodSeconds: 2
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /v2/health/ready, port: http}
+            periodSeconds: 5
+            timeoutSeconds: 3
+          livenessProbe:
+            httpGet: {path: /v2/health/live, port: http}
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 6
+          volumeMounts:
+            - {name: models, mountPath: /models, readOnly: true}
+      volumes:
+        - name: models
+          persistentVolumeClaim:
+            claimName: inference-data
+            readOnly: true

@@ -45,6 +45,10 @@ python3 -c 'import json;print(json.dumps({"inputs":[{"name":"Input3","datatype":
 
 После первой публикации: GitHub → Packages → пакет → Package settings → Change visibility → **Public**.
 
+## Kubernetes (ДЗ2)
+
+Инструкция: [HW2.md](HW2.md), манифесты: `k8s/`.
+
 ## Разработка
 
 ```bash
