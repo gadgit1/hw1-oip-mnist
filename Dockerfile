@@ -12,7 +12,7 @@ ENV PYTHONUNBUFFERED=1 \
 WORKDIR /srv
 COPY --from=deps /install /usr/local
 # onnxmodelzoo/mnist-12, коммит зафиксирован для воспроизводимости
-ADD --chmod=755 https://huggingface.co/onnxmodelzoo/mnist-12/resolve/1cd752f4a3d818fa215aa621c78b8a10a4a1a3a5/mnist-12.onnx /srv/models/model.onnx
+ADD --chmod=644 https://huggingface.co/onnxmodelzoo/mnist-12/resolve/1cd752f4a3d818fa215aa621c78b8a10a4a1a3a5/mnist-12.onnx /srv/models/model.onnx
 COPY app ./app
 RUN useradd --uid 10001 --no-create-home app
 USER 10001
