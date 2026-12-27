@@ -55,3 +55,10 @@ ruff check . && pytest
 Тесты используют копию архитектуры MNIST-12 со случайными весами, поэтому работают без сети.
 
 Отчёт о нагрузке: [loadtest/REPORT.md](loadtest/REPORT.md).
+
+## Готовый образ
+
+```bash
+docker pull ghcr.io/gadgit1/hw1-oip-mnist:1.0.0
+docker run --rm -p 8080:8080 ghcr.io/gadgit1/hw1-oip-mnist:1.0.0
+```
