@@ -50,7 +50,7 @@ def test_bad_body(client, body):
 
 
 def test_too_large(client):
-    assert client.post(URL, content=b" " * (5 * 1024 * 1024)).status_code == 413
+    assert client.post(URL, content=b" " * (17 * 1024 * 1024)).status_code == 413
 
 
 def test_not_found(client):
